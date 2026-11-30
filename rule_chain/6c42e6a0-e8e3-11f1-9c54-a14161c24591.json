@@ -1,0 +1,316 @@
+{
+  "entityType" : "RULE_CHAIN",
+  "entity" : {
+    "additionalInfo" : {
+      "description" : ""
+    },
+    "configuration" : null,
+    "debugMode" : false,
+    "externalId" : null,
+    "firstRuleNodeId" : {
+      "entityType" : "RULE_NODE",
+      "id" : "6c6b2f20-e8e3-11f1-9c54-a14161c24591"
+    },
+    "id" : {
+      "entityType" : "RULE_CHAIN",
+      "id" : "6c42e6a0-e8e3-11f1-9c54-a14161c24591"
+    },
+    "name" : "Fan_rule_chain",
+    "root" : false,
+    "type" : "CORE"
+  },
+  "metaData" : {
+    "connections" : [ {
+      "fromIndex" : 0,
+      "toIndex" : 1,
+      "type" : "Success"
+    }, {
+      "fromIndex" : 0,
+      "toIndex" : 9,
+      "type" : "Alarm Created"
+    }, {
+      "fromIndex" : 0,
+      "toIndex" : 9,
+      "type" : "Alarm Updated"
+    }, {
+      "fromIndex" : 1,
+      "toIndex" : 2,
+      "type" : "Post telemetry"
+    }, {
+      "fromIndex" : 2,
+      "toIndex" : 5,
+      "type" : "Attivazione_Raffrescamento"
+    }, {
+      "fromIndex" : 2,
+      "toIndex" : 6,
+      "type" : "Condizioni_Ottimali"
+    }, {
+      "fromIndex" : 5,
+      "toIndex" : 3,
+      "type" : "Success"
+    }, {
+      "fromIndex" : 6,
+      "toIndex" : 4,
+      "type" : "Success"
+    }, {
+      "fromIndex" : 7,
+      "toIndex" : 8,
+      "type" : "Success"
+    }, {
+      "fromIndex" : 9,
+      "toIndex" : 7,
+      "type" : "True"
+    } ],
+    "firstNodeIndex" : 0,
+    "nodes" : [ {
+      "additionalInfo" : {
+        "description" : "",
+        "layoutX" : 286,
+        "layoutY" : 151
+      },
+      "configuration" : {
+        "persistAlarmRulesState" : false,
+        "fetchAlarmRulesStateOnStart" : false
+      },
+      "configurationVersion" : 1,
+      "createdTime" : 0,
+      "debugSettings" : null,
+      "externalId" : null,
+      "id" : {
+        "entityType" : "RULE_NODE",
+        "id" : "6c6b2f20-e8e3-11f1-9c54-a14161c24591"
+      },
+      "name" : "Device Profile Node",
+      "queueName" : null,
+      "ruleChainId" : null,
+      "singletonMode" : false,
+      "type" : "org.thingsboard.rule.engine.profile.TbDeviceProfileNode"
+    }, {
+      "additionalInfo" : {
+        "description" : "",
+        "layoutX" : 682,
+        "layoutY" : 228
+      },
+      "configuration" : {
+        "version" : 0
+      },
+      "configurationVersion" : 0,
+      "createdTime" : 0,
+      "debugSettings" : null,
+      "externalId" : null,
+      "id" : {
+        "entityType" : "RULE_NODE",
+        "id" : "6c6bf270-e8e3-11f1-9c54-a14161c24591"
+      },
+      "name" : "Message Type Switch",
+      "queueName" : null,
+      "ruleChainId" : null,
+      "singletonMode" : false,
+      "type" : "org.thingsboard.rule.engine.filter.TbMsgTypeSwitchNode"
+    }, {
+      "additionalInfo" : {
+        "description" : "Controllo temperatura, umidità e punto di rugiada per attivazione ventola",
+        "layoutX" : 1038,
+        "layoutY" : 287
+      },
+      "configuration" : {
+        "scriptLang" : "JS",
+        "jsScript" : "var t = msg.temperature;\r\nvar h = msg.humidity;\r\nvar dp = msg.dewPoint;\r\nvar steam = msg.steam;\r\nvar links = [];\r\n\r\nif (steam <= 800) {\r\n    if (t > 29.0 || h > 90.0 || (t - dp) <= 2.0) {\r\n        links.push(\"Attivazione_Raffrescamento\");\r\n    } else {\r\n        links.push(\"Condizioni_Ottimali\");\r\n    }\r\n}\r\n    \r\nreturn links;",
+        "tbelScript" : "function nextRelation(metadata, msg) {\n    return ['one','nine'];\n}\nif(msgType == 'POST_TELEMETRY_REQUEST') {\n    return ['two'];\n}\nreturn nextRelation(metadata, msg);"
+      },
+      "configurationVersion" : 0,
+      "createdTime" : 0,
+      "debugSettings" : null,
+      "externalId" : null,
+      "id" : {
+        "entityType" : "RULE_NODE",
+        "id" : "6c6c67a0-e8e3-11f1-9c54-a14161c24591"
+      },
+      "name" : "Routing Microclima",
+      "queueName" : null,
+      "ruleChainId" : null,
+      "singletonMode" : false,
+      "type" : "org.thingsboard.rule.engine.filter.TbJsSwitchNode"
+    }, {
+      "additionalInfo" : {
+        "description" : "",
+        "layoutX" : 1633,
+        "layoutY" : 186
+      },
+      "configuration" : {
+        "timeoutInSeconds" : 60
+      },
+      "configurationVersion" : 0,
+      "createdTime" : 0,
+      "debugSettings" : null,
+      "externalId" : null,
+      "id" : {
+        "entityType" : "RULE_NODE",
+        "id" : "6c6cdcd0-e8e3-11f1-9c54-a14161c24591"
+      },
+      "name" : "Attivazione_Raffrescamento",
+      "queueName" : null,
+      "ruleChainId" : null,
+      "singletonMode" : false,
+      "type" : "org.thingsboard.rule.engine.rpc.TbSendRPCRequestNode"
+    }, {
+      "additionalInfo" : {
+        "description" : "Spegnimento Ventola",
+        "layoutX" : 1632,
+        "layoutY" : 378
+      },
+      "configuration" : {
+        "timeoutInSeconds" : 60
+      },
+      "configurationVersion" : 0,
+      "createdTime" : 0,
+      "debugSettings" : null,
+      "externalId" : null,
+      "id" : {
+        "entityType" : "RULE_NODE",
+        "id" : "6c6f4dd0-e8e3-11f1-9c54-a14161c24591"
+      },
+      "name" : "Condizioni Ottimali",
+      "queueName" : null,
+      "ruleChainId" : null,
+      "singletonMode" : false,
+      "type" : "org.thingsboard.rule.engine.rpc.TbSendRPCRequestNode"
+    }, {
+      "additionalInfo" : {
+        "description" : "",
+        "layoutX" : 1326,
+        "layoutY" : 192
+      },
+      "configuration" : {
+        "scriptLang" : "JS",
+        "jsScript" : "var newMsg = {\r\n    \"method\": \"setFan\",\r\n    \"params\": \"on\"\r\n};\r\nreturn {msg: newMsg, metadata: metadata, msgType: msgType};",
+        "tbelScript" : "return {msg: msg, metadata: metadata, msgType: msgType};"
+      },
+      "configurationVersion" : 0,
+      "createdTime" : 0,
+      "debugSettings" : null,
+      "externalId" : null,
+      "id" : {
+        "entityType" : "RULE_NODE",
+        "id" : "6c6fea10-e8e3-11f1-9c54-a14161c24591"
+      },
+      "name" : "Payload Ventoa ON",
+      "queueName" : null,
+      "ruleChainId" : null,
+      "singletonMode" : false,
+      "type" : "org.thingsboard.rule.engine.transform.TbTransformMsgNode"
+    }, {
+      "additionalInfo" : {
+        "description" : "",
+        "layoutX" : 1327,
+        "layoutY" : 380
+      },
+      "configuration" : {
+        "scriptLang" : "JS",
+        "jsScript" : "var newMsg = {\r\n    \"method\": \"setFan\",\r\n    \"params\": \"off\"\r\n};\r\nreturn {msg: newMsg, metadata: metadata, msgType: msgType};",
+        "tbelScript" : "return {msg: msg, metadata: metadata, msgType: msgType};"
+      },
+      "configurationVersion" : 0,
+      "createdTime" : 0,
+      "debugSettings" : null,
+      "externalId" : null,
+      "id" : {
+        "entityType" : "RULE_NODE",
+        "id" : "6c705f40-e8e3-11f1-9c54-a14161c24591"
+      },
+      "name" : "Payload Ventola OFF",
+      "queueName" : null,
+      "ruleChainId" : null,
+      "singletonMode" : false,
+      "type" : "org.thingsboard.rule.engine.transform.TbTransformMsgNode"
+    }, {
+      "additionalInfo" : {
+        "description" : "",
+        "layoutX" : 1062,
+        "layoutY" : 86
+      },
+      "configuration" : {
+        "scriptLang" : "JS",
+        "jsScript" : "var newMsg = {\r\n    \"method\": \"setFan\",\r\n    \"params\": \"max\"\r\n};\r\nreturn {msg: newMsg, metadata: metadata, msgType: msgType};",
+        "tbelScript" : "return {msg: msg, metadata: metadata, msgType: msgType};"
+      },
+      "configurationVersion" : 0,
+      "createdTime" : 0,
+      "debugSettings" : null,
+      "externalId" : null,
+      "id" : {
+        "entityType" : "RULE_NODE",
+        "id" : "6c70ad60-e8e3-11f1-9c54-a14161c24591"
+      },
+      "name" : "Payload Ventola MAX",
+      "queueName" : null,
+      "ruleChainId" : null,
+      "singletonMode" : false,
+      "type" : "org.thingsboard.rule.engine.transform.TbTransformMsgNode"
+    }, {
+      "additionalInfo" : {
+        "description" : "",
+        "layoutX" : 1404,
+        "layoutY" : 70
+      },
+      "configuration" : {
+        "timeoutInSeconds" : 60
+      },
+      "configurationVersion" : 0,
+      "createdTime" : 0,
+      "debugSettings" : null,
+      "externalId" : null,
+      "id" : {
+        "entityType" : "RULE_NODE",
+        "id" : "6c7170b0-e8e3-11f1-9c54-a14161c24591"
+      },
+      "name" : "Attivazione_Max_Velocita",
+      "queueName" : null,
+      "ruleChainId" : null,
+      "singletonMode" : false,
+      "type" : "org.thingsboard.rule.engine.rpc.TbSendRPCRequestNode"
+    }, {
+      "additionalInfo" : {
+        "description" : "",
+        "layoutX" : 735,
+        "layoutY" : 99
+      },
+      "configuration" : {
+        "scriptLang" : "JS",
+        "jsScript" : "return msg.type == \"Allarme Vapore\";",
+        "tbelScript" : "return msg.temperature > 20;"
+      },
+      "configurationVersion" : 0,
+      "createdTime" : 0,
+      "debugSettings" : null,
+      "externalId" : null,
+      "id" : {
+        "entityType" : "RULE_NODE",
+        "id" : "fefa53f0-ea8e-11f1-9c54-a14161c24591"
+      },
+      "name" : "Allarme Vapore",
+      "queueName" : null,
+      "ruleChainId" : null,
+      "singletonMode" : false,
+      "type" : "org.thingsboard.rule.engine.filter.TbJsFilterNode"
+    } ],
+    "ruleChainConnections" : null
+  },
+  "relations" : [ {
+    "additionalInfo" : null,
+    "from" : {
+      "entityType" : "RULE_CHAIN",
+      "id" : "da1f9bf0-dc13-11f1-8f6e-b179355054af"
+    },
+    "to" : {
+      "entityType" : "RULE_CHAIN",
+      "id" : "6c42e6a0-e8e3-11f1-9c54-a14161c24591"
+    },
+    "type" : "Uses",
+    "typeGroup" : "COMMON",
+    "version" : 3285
+  } ],
+  "attributes" : {
+    "SERVER_SCOPE" : [ ]
+  }
+}
