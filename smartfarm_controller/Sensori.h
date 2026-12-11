@@ -18,6 +18,12 @@ void initSensori() {
 
   // Configurazione Steam sensor
   pinMode(STEAM_PIN, INPUT);
+
+ // Configurazione sensore umidità del suolo
+  pinMode(SoilHumidityPin,INPUT);
+
+  // Confidurazione sensore livello acqua
+  pinMode(WaterLevelPin, INPUT);
 }
 
 double dewPointFast(double celsius, double humidity) {
@@ -32,6 +38,8 @@ String telemetriaJSON() {
   int chk = DHT11.read(DHT11PIN);         // Lettura dal sensore DHT11
   int steamValue = analogRead(STEAM_PIN); // Lettura dallo steam sensor
   int light = analogRead(PhotocecllPin);  // Lettura dal fotoresistore
+  int soilValue = analogRead(SoilHumidityPin);  // Lettura umidità del suolo
+  int waterLevel = analogRead(WaterLevelPin); // Lettura livello acqua
 
   String payload = "";
 
@@ -44,7 +52,9 @@ String telemetriaJSON() {
             ", \"humidity\":" + String(h, 1) + 
             ", \"dewPoint\":" + String(dp, 2) +
             ", \"steam\":" + String(steamValue) +
-            ", \"light\":" + String(light) + "}";
+            ", \"light\":" + String(light) + 
+            ", \"soilHumidity\":" + String(soilValue) +
+            ", \"waterLevel\":" + String(waterLevel) + "}";
   } else {
     Serial.println("Errore lettura DHT11!");
   }
