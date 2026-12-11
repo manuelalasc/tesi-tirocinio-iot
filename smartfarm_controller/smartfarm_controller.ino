@@ -78,6 +78,31 @@ void callback(char* topic, byte* payload, unsigned int length) {
       digitalWrite(LED_PIN,LOW);
     }
   }
+  // IRRIGATION_CONTROLLER
+  else if (message.indexOf("setPump") != -1) {
+    if (message.indexOf("on") != -1 || message.indexOf("true") != -1 || message.indexOf("1") != -1) {
+      Serial.println("-> Avvio pompa di irrigazione...");
+
+      lcd.clear();
+      lcd.setCursor(0, 0);
+      lcd.print("IRRIGAZIONE");
+      lcd.setCursor(0, 1);
+      lcd.print("Pompa ATTIVA");
+
+      digitalWrite(RelayPin, HIGH);
+    }
+    else if (message.indexOf("off") != -1 || message.indexOf("false") != -1 || message.indexOf("0") != -1) {
+      Serial.println("-> Interruzione pompa di irrigazione...");
+
+      lcd.clear();
+      lcd.setCursor(0, 0);
+      lcd.print("IRRIGAZIONE");
+      lcd.setCursor(0, 1);
+      lcd.print("Pompa SPENTA");
+
+      digitalWrite(RelayPin, LOW);
+    }
+  }
 }
 
 void reconnect() {
@@ -134,4 +159,3 @@ void loop() {
     }
   }
 }
-
