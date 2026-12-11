@@ -31,6 +31,10 @@ void initAttuatori() {
   // Configurazione LED
   pinMode(LED_PIN, OUTPUT);
   digitalWrite(LED_PIN, LOW); // Led inizialmente spento
+
+  // Configurazione pompa elettrica
+  pinMode(RelayPin, OUTPUT);
+  digitalWrite(RelayPin, LOW); // Pompa inizialmente spenta
 }
 
 #endif
