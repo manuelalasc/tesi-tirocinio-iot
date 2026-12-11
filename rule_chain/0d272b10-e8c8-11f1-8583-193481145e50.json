@@ -1,0 +1,315 @@
+{
+  "entityType" : "RULE_CHAIN",
+  "entity" : {
+    "additionalInfo" : {
+      "description" : ""
+    },
+    "configuration" : null,
+    "debugMode" : true,
+    "externalId" : null,
+    "firstRuleNodeId" : {
+      "entityType" : "RULE_NODE",
+      "id" : "cc810e60-f410-11f1-a1a3-a14161c24591"
+    },
+    "id" : {
+      "entityType" : "RULE_CHAIN",
+      "id" : "0d272b10-e8c8-11f1-8583-193481145e50"
+    },
+    "name" : "Irrigation_rule_chain",
+    "root" : false,
+    "type" : "CORE"
+  },
+  "metaData" : {
+    "connections" : [ {
+      "fromIndex" : 0,
+      "toIndex" : 1,
+      "type" : "Success"
+    }, {
+      "fromIndex" : 1,
+      "toIndex" : 2,
+      "type" : "Success"
+    }, {
+      "fromIndex" : 2,
+      "toIndex" : 3,
+      "type" : "On"
+    }, {
+      "fromIndex" : 2,
+      "toIndex" : 4,
+      "type" : "Off"
+    }, {
+      "fromIndex" : 3,
+      "toIndex" : 5,
+      "type" : "Success"
+    }, {
+      "fromIndex" : 3,
+      "toIndex" : 7,
+      "type" : "Success"
+    }, {
+      "fromIndex" : 4,
+      "toIndex" : 6,
+      "type" : "Success"
+    }, {
+      "fromIndex" : 4,
+      "toIndex" : 7,
+      "type" : "Success"
+    }, {
+      "fromIndex" : 7,
+      "toIndex" : 8,
+      "type" : "Success"
+    } ],
+    "firstNodeIndex" : 0,
+    "nodes" : [ {
+      "additionalInfo" : {
+        "description" : "Recupera lo storico della telemetria soilHumidity negli ultimi 3 minuti calcolandone la media (AVG) e salvandola in metadata.avgSoilHumidity. Serve a filtrare eventuali sbalzi del sensore ed evitare che la pompa parta per errore per una singola lettura anomala.",
+        "layoutX" : 345,
+        "layoutY" : 149
+      },
+      "configuration" : {
+        "latestTsKeyNames" : [ "soilHumidity" ],
+        "aggregation" : "AVG",
+        "fetchMode" : "ALL",
+        "orderBy" : "ASC",
+        "limit" : 1000,
+        "useMetadataIntervalPatterns" : false,
+        "startIntervalPattern" : "",
+        "endIntervalPattern" : "",
+        "startInterval" : 3,
+        "startIntervalTimeUnit" : "MINUTES",
+        "endInterval" : 1,
+        "endIntervalTimeUnit" : "MILLISECONDS"
+      },
+      "configurationVersion" : 2,
+      "createdTime" : 0,
+      "debugSettings" : null,
+      "externalId" : null,
+      "id" : {
+        "entityType" : "RULE_NODE",
+        "id" : "cc810e60-f410-11f1-a1a3-a14161c24591"
+      },
+      "name" : "Fetch Soil History",
+      "queueName" : null,
+      "ruleChainId" : null,
+      "singletonMode" : false,
+      "type" : "org.thingsboard.rule.engine.metadata.TbGetTelemetryNode"
+    }, {
+      "additionalInfo" : {
+        "description" : "Recupera lo storico della telemetria steam negli ultimi 3 minuti estraendone il valore massimo (MAX) in metadata.maxSteam. Verifica che non ci siano state precipitazioni o gocce intermittenti recenti prima di attivare l'irrigazione.",
+        "layoutX" : 673,
+        "layoutY" : 150
+      },
+      "configuration" : {
+        "latestTsKeyNames" : [ "steam" ],
+        "aggregation" : "MAX",
+        "fetchMode" : "ALL",
+        "orderBy" : "ASC",
+        "limit" : 1000,
+        "useMetadataIntervalPatterns" : false,
+        "startIntervalPattern" : "",
+        "endIntervalPattern" : "",
+        "startInterval" : 3,
+        "startIntervalTimeUnit" : "MINUTES",
+        "endInterval" : 1,
+        "endIntervalTimeUnit" : "MILLISECONDS"
+      },
+      "configurationVersion" : 2,
+      "createdTime" : 0,
+      "debugSettings" : null,
+      "externalId" : null,
+      "id" : {
+        "entityType" : "RULE_NODE",
+        "id" : "8a839ab0-f577-11f1-a1a3-a14161c24591"
+      },
+      "name" : "Fetch Rain History",
+      "queueName" : null,
+      "ruleChainId" : null,
+      "singletonMode" : false,
+      "type" : "org.thingsboard.rule.engine.metadata.TbGetTelemetryNode"
+    }, {
+      "additionalInfo" : {
+        "description" : "Valuta la logica decisionale per il controllo della pompa combinando dati istantanei e storici: verifica la presenza minima di acqua nel serbatoio (waterLevel), l'assenza di pioggia attuale e recente (steam, maxSteam), un margine rispetto al punto di rugiada (temperature - dewPoint) e il superamento della soglia di terreno asciutto (avgSoilHumidity). Instrada il flusso su On o Off.",
+        "layoutX" : 986,
+        "layoutY" : 148
+      },
+      "configuration" : {
+        "scriptLang" : "JS",
+        "jsScript" : "var SOGLIA_PIOGGIA = 1500;       // Sopra val=1500, steam sensor rileva pioggia\r\nvar DELTA_RUGIADA_MIN = 3.0;     // Distanza min (°C) tra temp. ambiente e punto di rugiada\r\nvar SOGLIA_SUOLO_SECCO = 2200;   // valore BASSO = suolo secco\r\nvar SOGLIA_ACQUA_MIN = 800;      // Livello min acqua nel serbatoio\r\n\r\n// Valori istantanei dal messaggio corrente\r\nvar temp = Number(msg.temperature);\r\nvar dewPoint = Number(msg.dewPoint);\r\nvar steamNow = Number(msg.steam);\r\nvar soilNow = Number(msg.soilHumidity);\r\nvar waterLevel = Number(msg.waterLevel);\r\n\r\n// Valori storici recuperati dai nodi Originator Telemetry\r\nvar avgSoil = metadata.avgSoilHumidity !== undefined ? Number(metadata.avgSoilHumidity) : soilNow;\r\nvar maxSteam = metadata.maxSteam !== undefined ? Number(metadata.maxSteam) : steamNow;\r\n\r\n// 1. Se manca acqua, spegnere sempre la pompa\r\nif (waterLevel < SOGLIA_ACQUA_MIN) {\r\n    return [\"Off\"];\r\n}\r\n\r\n// 2. Controllo pioggia (istantaneo + storico recente): se supera soglia, interrompere pompa\r\nif (steamNow > SOGLIA_PIOGGIA || maxSteam > SOGLIA_PIOGGIA) {\r\n    return [\"Off\"];\r\n}\r\n\r\n// 3. Verifica condizioni ambientali: steam asciutto && punto di rugiada distante da temp ambiente\r\nvar deltaRugiada = temp - dewPoint;\r\nvar ambienteIdoneo = (steamNow <= SOGLIA_PIOGGIA) && (deltaRugiada >= DELTA_RUGIADA_MIN);\r\n\r\n// 4. Se ambiente è ok, irrigazione dipende dall'umidità media del suolo\r\nif (ambienteIdoneo && avgSoil <= SOGLIA_SUOLO_SECCO) {\r\n    return [\"On\"];\r\n}\r\n\r\nreturn [\"Off\"];",
+        "tbelScript" : "function nextRelation(metadata, msg) {\n    return ['one','nine'];\n}\nif(msgType == 'POST_TELEMETRY_REQUEST') {\n    return ['two'];\n}\nreturn nextRelation(metadata, msg);"
+      },
+      "configurationVersion" : 0,
+      "createdTime" : 0,
+      "debugSettings" : null,
+      "externalId" : null,
+      "id" : {
+        "entityType" : "RULE_NODE",
+        "id" : "8a8a5170-f577-11f1-a1a3-a14161c24591"
+      },
+      "name" : "Analyze Irrigation Logic",
+      "queueName" : null,
+      "ruleChainId" : null,
+      "singletonMode" : false,
+      "type" : "org.thingsboard.rule.engine.filter.TbJsSwitchNode"
+    }, {
+      "additionalInfo" : {
+        "description" : "Costruisce il payload JSON per il comando RPC setPump con parametro \"on\" e imposta metadata.newPumpState = \"1\", convertendo il tipo di messaggio in RPC_CALL_FROM_SERVER_TO_DEVICE",
+        "layoutX" : 1211,
+        "layoutY" : 60
+      },
+      "configuration" : {
+        "scriptLang" : "JS",
+        "jsScript" : "msg = {\r\n    method: \"setPump\",\r\n    params: \"on\"\r\n};\r\n\r\nmetadata.newPumpState = \"1\";\r\n\r\nreturn {\r\n    msg: msg,\r\n    metadata: metadata,\r\n    msgType: \"RPC_CALL_FROM_SERVER_TO_DEVICE\"\r\n};",
+        "tbelScript" : "return {msg: msg, metadata: metadata, msgType: msgType};"
+      },
+      "configurationVersion" : 0,
+      "createdTime" : 0,
+      "debugSettings" : null,
+      "externalId" : null,
+      "id" : {
+        "entityType" : "RULE_NODE",
+        "id" : "28768460-f584-11f1-8e84-a14161c24591"
+      },
+      "name" : "Payload Pump ON",
+      "queueName" : null,
+      "ruleChainId" : null,
+      "singletonMode" : false,
+      "type" : "org.thingsboard.rule.engine.transform.TbTransformMsgNode"
+    }, {
+      "additionalInfo" : {
+        "description" : "Costruisce il payload JSON per il comando RPC setPump con parametro \"off\" e imposta metadata.newPumpState = \"0\", convertendo il tipo di messaggio in RPC_CALL_FROM_SERVER_TO_DEVICE",
+        "layoutX" : 1226,
+        "layoutY" : 259
+      },
+      "configuration" : {
+        "scriptLang" : "JS",
+        "jsScript" : "msg = {\r\n    method: \"setPump\",\r\n    params: \"off\"\r\n};\r\n\r\nmetadata.newPumpState = \"0\";\r\n\r\nreturn {\r\n    msg: msg,\r\n    metadata: metadata,\r\n    msgType: \"RPC_CALL_FROM_SERVER_TO_DEVICE\"\r\n};",
+        "tbelScript" : "return {msg: msg, metadata: metadata, msgType: msgType};"
+      },
+      "configurationVersion" : 0,
+      "createdTime" : 0,
+      "debugSettings" : null,
+      "externalId" : null,
+      "id" : {
+        "entityType" : "RULE_NODE",
+        "id" : "28785920-f584-11f1-8e84-a14161c24591"
+      },
+      "name" : "Payload Pump OFF",
+      "queueName" : null,
+      "ruleChainId" : null,
+      "singletonMode" : false,
+      "type" : "org.thingsboard.rule.engine.transform.TbTransformMsgNode"
+    }, {
+      "additionalInfo" : {
+        "description" : "Invia la richiesta RPC setPump: \"on\" al dispositivo ESP32 via MQTT con timeout di 60 secondi per attivare fisicamente il relè della pompa dell'acqua.",
+        "layoutX" : 1510,
+        "layoutY" : 59
+      },
+      "configuration" : {
+        "timeoutInSeconds" : 60
+      },
+      "configurationVersion" : 0,
+      "createdTime" : 0,
+      "debugSettings" : null,
+      "externalId" : null,
+      "id" : {
+        "entityType" : "RULE_NODE",
+        "id" : "28796a90-f584-11f1-8e84-a14161c24591"
+      },
+      "name" : "Turn Pump On",
+      "queueName" : null,
+      "ruleChainId" : null,
+      "singletonMode" : false,
+      "type" : "org.thingsboard.rule.engine.rpc.TbSendRPCRequestNode"
+    }, {
+      "additionalInfo" : {
+        "description" : "Invia la richiesta RPC setPump: \"off\" al dispositivo ESP32 via MQTT con timeout di 60 secondi per disattivare il relè della pompa dell'acqua",
+        "layoutX" : 1522,
+        "layoutY" : 259
+      },
+      "configuration" : {
+        "timeoutInSeconds" : 60
+      },
+      "configurationVersion" : 0,
+      "createdTime" : 0,
+      "debugSettings" : null,
+      "externalId" : null,
+      "id" : {
+        "entityType" : "RULE_NODE",
+        "id" : "2879b8b0-f584-11f1-8e84-a14161c24591"
+      },
+      "name" : "Turn Pump Off",
+      "queueName" : null,
+      "ruleChainId" : null,
+      "singletonMode" : false,
+      "type" : "org.thingsboard.rule.engine.rpc.TbSendRPCRequestNode"
+    }, {
+      "additionalInfo" : {
+        "description" : "Formatta il valore intero metadata.newPumpState nella chiave JSON pumpState e imposta il tipo messaggio su POST_ATTRIBUTES_REQUEST per l'aggiornamento dello stato lato server",
+        "layoutX" : 1516,
+        "layoutY" : 146
+      },
+      "configuration" : {
+        "scriptLang" : "JS",
+        "jsScript" : "var newMsg = {\r\n    \"pumpState\": parseInt(metadata.newPumpState, 10)\r\n};\r\nreturn {\r\n    msg: newMsg,\r\n    metadata: metadata,\r\n    msgType: \"POST_ATTRIBUTES_REQUEST\"\r\n};",
+        "tbelScript" : "return {msg: msg, metadata: metadata, msgType: msgType};"
+      },
+      "configurationVersion" : 0,
+      "createdTime" : 0,
+      "debugSettings" : null,
+      "externalId" : null,
+      "id" : {
+        "entityType" : "RULE_NODE",
+        "id" : "287a2de0-f584-11f1-8e84-a14161c24591"
+      },
+      "name" : "Prepare Pump State",
+      "queueName" : null,
+      "ruleChainId" : null,
+      "singletonMode" : false,
+      "type" : "org.thingsboard.rule.engine.transform.TbTransformMsgNode"
+    }, {
+      "additionalInfo" : {
+        "description" : "Salva l'attributo pumpState in SERVER_SCOPE per aggiornare i widget della dashboard. L'opzione Update attributes only on value change è attiva per evitare scritture ridondanti sul database a ogni ciclo di telemetria.",
+        "layoutX" : 1879,
+        "layoutY" : 154
+      },
+      "configuration" : {
+        "processingSettings" : {
+          "type" : "ON_EVERY_MESSAGE"
+        },
+        "scope" : "SERVER_SCOPE",
+        "notifyDevice" : false,
+        "sendAttributesUpdatedNotification" : false,
+        "updateAttributesOnlyOnValueChange" : true
+      },
+      "configurationVersion" : 3,
+      "createdTime" : 0,
+      "debugSettings" : null,
+      "externalId" : null,
+      "id" : {
+        "entityType" : "RULE_NODE",
+        "id" : "287cc5f0-f584-11f1-8e84-a14161c24591"
+      },
+      "name" : "Save Pump Status",
+      "queueName" : null,
+      "ruleChainId" : null,
+      "singletonMode" : false,
+      "type" : "org.thingsboard.rule.engine.telemetry.TbMsgAttributesNode"
+    } ],
+    "ruleChainConnections" : null
+  },
+  "relations" : [ {
+    "additionalInfo" : null,
+    "from" : {
+      "entityType" : "RULE_CHAIN",
+      "id" : "da1f9bf0-dc13-11f1-8f6e-b179355054af"
+    },
+    "to" : {
+      "entityType" : "RULE_CHAIN",
+      "id" : "0d272b10-e8c8-11f1-8583-193481145e50"
+    },
+    "type" : "Uses",
+    "typeGroup" : "COMMON",
+    "version" : 3784
+  } ],
+  "attributes" : {
+    "SERVER_SCOPE" : [ ]
+  }
+}
